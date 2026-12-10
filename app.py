@@ -29,24 +29,32 @@ if st.button("Predict Survival", type="primary"):
     is_male = 1 if sex == "male" else 0
     is_adult_male = 1 if (is_male and age >= 16) else 0
 
+    # Map embark_town if your model expects it as a numeric code (alphabetical LabelEncoder order)
+    embark_town_map = {"Cherbourg": 0, "Queenstown": 1, "Southampton": 2}
+
     input_data = {
-        'pclass': pclass,
-        'age': age,
-        'sibsp': sibsp,
-        'parch': parch,
-        'fare': fare,
-        'adult_male': is_adult_male,
-        'alone': is_alone,
-        'sex_male': sex == "male",
-        'embarked_Q': embarked == "Queenstown",
-        'embarked_S': embarked == "Southampton",
-        'who_man': (sex == "male" and age >= 16),
-        'who_woman': (sex == "female" and age >= 16)
+        "pclass": pclass,
+        "age": age,
+        "sibsp": sibsp,
+        "parch": parch,
+        "fare": fare,
+        "adult_male": is_adult_male,
+        "alone": is_alone,
+        "embark_town": embark_town_map[embarked],
+        "sex_male": int(sex == "male"),
+        "embarked_Q": int(embarked == "Queenstown"),
+        "embarked_S": int(embarked == "Southampton"),
+        "who_man": int(sex == "male" and age >= 16),
+        "who_woman": int(sex == "female" and age >= 16),
     }
 
-    # Filter out 'embark_town' to match the actual input features
-    features = [col for col in model_features if col != 'embark_town']
-    input_df = pd.DataFrame([input_data])[features]
+    # Use the exact feature names and order the model was trained on
+    expected_features = (
+        list(model.feature_names_in_)
+        if hasattr(model, "feature_names_in_")
+        else list(model_features)
+    )
+    input_df = pd.DataFrame([input_data]).reindex(columns=expected_features, fill_value=0)
 
     prediction = model.predict(input_df)[0]
     prob_survived = model.predict_proba(input_df)[0][1]
